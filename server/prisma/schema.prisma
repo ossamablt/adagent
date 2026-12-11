@@ -1,0 +1,45 @@
+// Prisma schema. Runtime queries use DATABASE_URL (pooled, see PrismaService);
+// migrations use DIRECT_URL (see prisma.config.ts).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Language {
+  ar
+  fr
+  en
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String
+  /// Price in Algerian dinars (DZD), whole numbers.
+  price       Int
+  category    String
+  createdAt   DateTime @default(now())
+  ads         Ad[]
+}
+
+model Ad {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  language  Language
+  title     String
+  text      String
+  cta       String
+  /// The model that wrote this ad, e.g. "openai/gpt-oss-120b".
+  model     String
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+}
