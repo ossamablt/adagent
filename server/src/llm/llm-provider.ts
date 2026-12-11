@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export type AdLanguage = 'ar' | 'fr' | 'en';
 
 export interface AdRequest {
@@ -6,8 +8,19 @@ export interface AdRequest {
   language: AdLanguage;
 }
 
+// One ad. The model must return this shape; we check it with Zod.
+export const adSchema = z.object({
+  title: z.string().trim().min(1),
+  text: z.string().trim().min(1),
+  cta: z.string().trim().min(1),
+});
+export type Ad = z.infer<typeof adSchema>;
+
+export const AD_COUNT = 3;
+
 export interface AdResult {
-  text: string;
+  /** Always exactly AD_COUNT ads. */
+  ads: Ad[];
   model: string;
 }
 
