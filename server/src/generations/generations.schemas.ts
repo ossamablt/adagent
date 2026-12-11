@@ -1,8 +1,7 @@
 import { z } from 'zod';
 
 export const createGenerationSchema = z.object({
-  productName: z.string().trim().min(2).max(120),
-  description: z.string().trim().min(10).max(1000),
+  productId: z.number().int().positive(),
   language: z.enum(['ar', 'fr', 'en']),
 });
 

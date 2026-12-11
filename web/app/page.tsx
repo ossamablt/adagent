@@ -1,9 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Language = "ar" | "fr" | "en";
 type Ad = { title: string; text: string; cta: string };
+type Product = {
+  id: number;
+  name: string;
+  description: string;
+  price: number;
+  category: string;
+};
 type Generation = { ads: Ad[]; model: string };
 
 const LANGUAGES: { value: Language; label: string }[] = [
@@ -45,17 +52,28 @@ function AdCard({ ad, rtl }: { ad: Ad; rtl: boolean }) {
 }
 
 export default function Home() {
-  const [productName, setProductName] = useState("Ceramic coffee mug");
-  const [description, setDescription] = useState(
-    "Handmade 350ml mug, dishwasher safe, keeps drinks warm longer",
-  );
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productId, setProductId] = useState<number | null>(null);
   const [language, setLanguage] = useState<Language>("en");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<(Generation & { language: Language }) | null>(null);
 
+  useEffect(() => {
+    fetch("/api/products")
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((list: Product[]) => {
+        setProducts(list);
+        setProductId(list[0]?.id ?? null);
+      })
+      .catch(() => setError("Could not load products."));
+  }, []);
+
+  const product = products.find((p) => p.id === productId);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (productId === null) return;
     setLoading(true);
     setError(null);
     setResult(null);
@@ -63,7 +81,7 @@ export default function Home() {
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productName, description, language }),
+        body: JSON.stringify({ productId, language }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -87,31 +105,33 @@ export default function Home() {
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-16">
       <h1 className="text-3xl font-semibold tracking-tight">AdAgent</h1>
       <p className="text-zinc-600 dark:text-zinc-400">
-        Describe a product and get 3 ready-to-use ads.
+        Pick a product and get 3 ready-to-use ads.
       </p>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1 text-sm font-medium">
-          Product name
-          <input
+          Product
+          <select
             className={field}
-            value={productName}
-            onChange={(e) => setProductName(e.target.value)}
-            required
-            minLength={2}
-          />
+            value={productId ?? ""}
+            onChange={(e) => setProductId(Number(e.target.value))}
+            disabled={products.length === 0}
+          >
+            {products.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Description
-          <textarea
-            className={field}
-            rows={3}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-            minLength={10}
-          />
-        </label>
+        {product && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {product.description}{" "}
+            <span className="font-medium">
+              {product.price.toLocaleString("fr-DZ")} DZD · {product.category}
+            </span>
+          </p>
+        )}
         <label className="flex flex-col gap-1 text-sm font-medium">
           Language
           <select
@@ -128,7 +148,7 @@ export default function Home() {
         </label>
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || productId === null}
           className="rounded-lg bg-black px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black"
         >
           {loading ? "Writing…" : "Write my ads"}
