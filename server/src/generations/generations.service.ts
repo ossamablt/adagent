@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { AdsService } from '../ads/ads.service.js';
 import { LLM_PROVIDER } from '../llm/llm-provider.js';
 import type { LlmProvider } from '../llm/llm-provider.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -16,6 +17,7 @@ export class GenerationsService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly adsService: AdsService,
     @Inject(LLM_PROVIDER) private readonly llm: LlmProvider,
   ) {}
 
@@ -38,8 +40,8 @@ export class GenerationsService {
     }
 
     // Every generated ad is saved.
-    const ads = await this.prisma.ad.createManyAndReturn({
-      data: result.ads.map((ad) => ({
+    const ads = await this.adsService.createMany(
+      result.ads.map((ad) => ({
         productId,
         language,
         title: ad.title,
@@ -47,7 +49,7 @@ export class GenerationsService {
         cta: ad.cta,
         model: result.model,
       })),
-    });
+    );
 
     return {
       ads: ads.map(({ id, title, text, cta }) => ({ id, title, text, cta })),
